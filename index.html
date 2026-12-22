@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f6e78">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Külək">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f6e78'/%3E%3Ctext x='32' y='45' font-size='38' font-family='Arial' font-weight='bold' text-anchor='middle' fill='%23ffc53d'%3EK%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<title>Külək — каршеринг в Баку</title>
+<meta name="claude:search" content="Демо-сайт каршеринга в Баку на русском, азербайджанском и английском. Можно выбрать машину на карте города, посмотреть классы автомобилей, рассчитать стоимость поездки и оформить пробное бронирование. Бренд и цены условные.">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wdth,wght@62.5..100,400..900&display=swap" rel="stylesheet">
+<style>
+/* Külək: Caspian teal + limestone + taxi-sun accent; map-first hero */
+:root{--bg:#f4efe4;--card:#fffdf8;--ink:#0d2b33;--mute:#53686d;--sea:#0f6e78;--sun:#ffc53d;--line:#d9d0bc;--f:"Noto Sans",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#081b21;--card:#102a32;--ink:#eef3ee;--mute:#9db3b5;--sea:#3fb4bd;--line:#244650}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#081b21;--card:#102a32;--ink:#eef3ee;--mute:#9db3b5;--sea:#3fb4bd;--line:#244650}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--f)}
+.w{max-width:1080px;margin:auto;padding:0 20px}section{padding:56px 0 0}
+h1,h2,h3{line-height:1.08;margin:0 0 14px;font-stretch:68%;font-weight:850;text-wrap:balance}h2{font-size:36px}h3{font-size:23px}
+button,select,input{font:inherit;color:inherit}:focus-visible{outline:3px solid var(--sea);outline-offset:2px}
+.btn{display:inline-block;background:var(--sun);color:#0d2b33;border:0;border-radius:8px;padding:12px 20px;font-weight:700;cursor:pointer;text-decoration:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding-top:16px;padding-bottom:16px}
+.logo{font-size:28px;font-weight:900;font-stretch:65%}.logo i{font-style:normal;color:var(--sea)}
+nav{display:flex;gap:18px;flex-wrap:wrap;align-items:center}nav a{color:inherit;text-decoration:none}
+#acc,#langs button{background:none;border:1px solid var(--line);border-radius:8px;padding:5px 10px;cursor:pointer}#langs button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.hero{max-width:720px;padding-top:20px}
+h1{font-size:clamp(44px,7vw,76px)}
+.note{font-size:13px;color:var(--mute)}
+</style>
+<div class="app">
+<style>
+body{background:var(--line)}
+.app{max-width:460px;margin:0 auto;background:var(--bg);min-height:100vh;padding-bottom:88px}
+.app .w{padding-left:16px;padding-right:16px}
+header.w{position:sticky;top:0;z-index:2;background:var(--bg);flex-wrap:wrap;gap:8px;padding-top:10px;padding-bottom:10px}
+header nav{gap:8px;font-size:14px}
+[data-tab][hidden]{display:none}
+.app section{padding-top:12px}.app h2{font-size:28px}.app h1{font-size:40px}
+.app .two,.app .cars{grid-template-columns:1fr}
+.app .tools{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.app .tools button{flex:none}
+#tabs{position:fixed;left:0;right:0;bottom:0;z-index:3;max-width:460px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding:6px 4px 10px}
+#tabs button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--mute);cursor:pointer}
+#tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;padding:0}
+#tabs button[aria-current="page"]{color:var(--sea);font-weight:700}
+</style>
+<header class="w">
+  <div class="logo">Külək<i>≈</i></div>
+  <nav><button type="button" id="acc"></button><span id="langs"><button type="button" data-l="ru">RU</button> <button type="button" data-l="az">AZ</button> <button type="button" data-l="en">EN</button></span></nav>
+</header>
+<main class="w">
+<div class="hero" data-tab="help">
+  <div>
+    <h1 data-az="Bakını öz ritminizlə gəzin" data-en="Drive Baku whenever you like">Баку за рулём, когда нужно вам</h1>
+    <p data-az="Dəqiqəlik, saatlıq və ya günlük avtomobil icarəsi. Yanacaq və sığorta qiymətə daxildir." data-en="Rent a car by the minute, hour or day. Fuel and insurance are included.">Машина на минуты, часы или сутки. Топливо и страховка входят в цену.</p>
+    <a class="btn" href="#" data-go="book" data-az="Avtomobil bron et" data-en="Book a car">Забронировать машину</a>
+    <p class="note" data-az="Demo sayt: brend, qiymətlər və avtomobillər şərtidir." data-en="Demo site: the brand, prices and cars are fictional.">Демо-сайт: бренд, цены и наличие машин условные.</p>
+  </div>
+</div>
+
+<style>
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tools button{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:6px 14px;cursor:pointer}
+.tools button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+#map{width:100%;display:block;background:var(--card);border:1px solid var(--line);border-radius:16px}
+#map text{fill:var(--mute);font:600 var(--fs,14px) var(--f);text-anchor:middle;pointer-events:none;paint-order:stroke;stroke:var(--card);stroke-width:3px}
+.m{cursor:pointer;stroke:var(--card);stroke-width:2}.m.on{stroke:var(--ink);stroke-width:4}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px}
+#info{display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:space-between;min-height:52px;margin-top:10px}
+</style>
+<section id="mapsec" data-tab="map">
+  <h2 data-az="Avtomobillər bütün şəhərdə" data-en="Cars all over the city">Машины по всему городу</h2>
+  <div class="tools" id="filters"></div>
+  <div class="tools" id="views"></div>
+  <svg id="map" viewBox="0 0 800 560" role="group"></svg>
+  <div id="info" aria-live="polite"></div>
+  <div class="note" data-az="Sadələşdirilmiş xəritə, avtomobillərin yeri nümunədir." data-en="Simplified map; car positions are samples.">Упрощённая карта, расположение машин примерное.</div>
+</section>
+
+<style>
+.cars{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+.car{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:6px}
+.photo{aspect-ratio:16/10;background:#fff;border-radius:10px;overflow:hidden;padding:6px}.photo img{width:100%;height:100%;object-fit:contain}.photo{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;color:#53686d}.photo svg{width:75%;color:#0f6e78}
+.plate{align-self:flex-start;border:2px solid var(--ink);border-radius:5px;padding:0 8px;font-weight:800;font-size:13px;letter-spacing:1px}
+.car h3{margin:4px 0 0}.price{font-size:30px;font-weight:850;font-stretch:70%;font-variant-numeric:tabular-nums}.car .btn{margin-top:auto;text-align:center}
+</style>
+<section id="cars" data-tab="cars">
+  <h2 data-az="Avtomobil seçin" data-en="Choose your car">Выберите автомобиль</h2>
+  <div class="cars">
+    <article class="car"><div class="photo"><img src="img/elantra.jpg" alt="Hyundai Accent"></div>
+      <h3>Hyundai Accent</h3><div data-az="Ekonom · sedan" data-en="Economy · sedan">Эконом · седан</div><div class="price">0,25 ₼<small data-az=" / dəq" data-en=" / min"> / мин</small></div><div class="note" data-az="12 ₼ saat · 65 ₼ gün" data-en="12 ₼ hour · 65 ₼ day">12 ₼ час · 65 ₼ сутки</div><button class="btn" type="button" data-car="0" data-az="Seç" data-en="Choose">Выбрать</button></article>
+    <article class="car"><div class="photo"><img src="img/accent.jpg" alt="Hyundai Elantra"></div>
+      <h3>Hyundai Elantra</h3><div data-az="Komfort · sedan" data-en="Comfort · sedan">Комфорт · седан</div><div class="price">0,35 ₼<small data-az=" / dəq" data-en=" / min"> / мин</small></div><div class="note" data-az="17 ₼ saat · 95 ₼ gün" data-en="17 ₼ hour · 95 ₼ day">17 ₼ час · 95 ₼ сутки</div><button class="btn" type="button" data-car="1" data-az="Seç" data-en="Choose">Выбрать</button></article>
+    <article class="car"><div class="photo"><img src="img/tucson.jpg" alt="Hyundai Tucson"></div>
+      <h3>Hyundai Tucson</h3><div data-az="Krossover" data-en="Crossover">Кроссовер</div><div class="price">0,50 ₼<small data-az=" / dəq" data-en=" / min"> / мин</small></div><div class="note" data-az="24 ₼ saat · 135 ₼ gün" data-en="24 ₼ hour · 135 ₼ day">24 ₼ час · 135 ₼ сутки</div><button class="btn" type="button" data-car="2" data-az="Seç" data-en="Choose">Выбрать</button></article>
+    <article class="car"><div class="photo"><img src="img/santafe.jpg" alt="Hyundai Santa Fe"></div>
+      <h3>Hyundai Santa Fe</h3><div data-az="Böyük krossover" data-en="Large SUV">Большой кроссовер</div><div class="price">0,60 ₼<small data-az=" / dəq" data-en=" / min"> / мин</small></div><div class="note" data-az="28 ₼ saat · 160 ₼ gün" data-en="28 ₼ hour · 160 ₼ day">28 ₼ час · 160 ₼ сутки</div><button class="btn" type="button" data-car="3" data-az="Seç" data-en="Choose">Выбрать</button></article>
+  </div>
+</section>
+
+<style>
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+label{display:block;margin:0 0 14px;font-weight:600}select,input[type=datetime-local]{display:block;width:100%;margin-top:4px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+input[type=range]{width:100%;accent-color:var(--sea)}input[type=checkbox]{accent-color:var(--sea);margin-right:8px}
+#total{font-size:64px;font-weight:900;font-stretch:65%;font-variant-numeric:tabular-nums}
+@media(max-width:760px){.two{grid-template-columns:1fr}}
+</style>
+<section id="calc" data-tab="book">
+  <h2 data-az="Qiyməti hesablayın və bron edin" data-en="Estimate and book">Рассчитайте и забронируйте</h2>
+  <div class="two">
+    <div class="box">
+      <label><span data-az="Avtomobil" data-en="Car">Автомобиль</span><select id="car"><option value="0">Hyundai Accent</option><option value="1">Hyundai Elantra</option><option value="2">Hyundai Tucson</option><option value="3">Hyundai Santa Fe</option></select></label>
+      <label><span data-az="Müddət" data-en="Duration">Длительность</span>: <output id="durT">2 ч</output><input type="range" id="dur" min="0" max="11" value="5"></label>
+      <label><input type="checkbox" id="air"><span data-az="Hava limanında bitirmək (+8 ₼)" data-en="Finish at the airport (+8 ₼)">Завершить в аэропорту (+8 ₼)</span></label>
+      <div id="total" aria-live="polite">24,00 ₼</div>
+      <div class="note" id="tariff">Выгоднее всего: почасовой тариф</div>
+    </div>
+    <form class="box" id="book">
+      <label><span data-az="Götürmə zonası" data-en="Pick-up district">Где взять машину</span><select id="zone"></select></label>
+      <label><span data-az="Avtomobilin nömrəsi" data-en="Car plate number">Номер машины</span><select id="plate"></select></label>
+      <label><span data-az="Başlama vaxtı" data-en="Start time">Когда начать</span><input type="datetime-local" id="when" required></label>
+      <button class="btn" data-az="Sınaq bronu yarat" data-en="Make a test booking">Оформить пробную бронь</button>
+      <p id="done" role="status"></p>
+    </form>
+  </div>
+</section>
+
+<style>
+ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:20px;padding:0;list-style:none;counter-reset:s}
+ol li{counter-increment:s;border-top:3px solid var(--sea);padding-top:12px}ol li::before{content:counter(s);display:block;font-size:40px;font-weight:900;color:var(--sea)}
+details{border-bottom:1px solid var(--line);padding:14px 0}summary{cursor:pointer;font-weight:700}
+footer{padding:48px 0 28px}
+</style>
+<section id="how" data-tab="help">
+  <h2 data-az="Necə işləyir" data-en="How it works">Как это работает</h2>
+  <ol>
+    <li data-az="Qeydiyyatdan keçin və sürücülük vəsiqənizi təsdiqlədin." data-en="Sign up and verify your driving licence.">Зарегистрируйтесь и подтвердите водительские права.</li>
+    <li data-az="Xəritədə yaxınlıqdakı avtomobili seçin." data-en="Find the nearest car on the map.">Найдите на карте ближайшую машину.</li>
+    <li data-az="Avtomobilə baxın və tətbiqdən qapını açın." data-en="Check the car and unlock it from the app.">Осмотрите её и откройте двери из приложения.</li>
+    <li data-az="İcazəli zonada saxlayın və icarəni bitirin." data-en="Park where parking is allowed and end the rental.">Припаркуйтесь в разрешённой зоне и завершите аренду.</li>
+  </ol>
+</section>
+<section data-tab="help">
+  <h2 data-az="Tez-tez verilən suallar" data-en="Frequently asked questions">Частые вопросы</h2>
+  <details><summary data-az="Kim sürə bilər?" data-en="Who can drive?">Кто может сесть за руль?</summary><p data-az="Nümunə şərt: 18 yaşdan yuxarı, etibarlı sürücülük vəsiqəsi tələb olunur." data-en="Sample terms: age 18 or over with a valid driving licence.">Примерное условие: от 18 лет, нужно действующее водительское удостоверение.</p></details>
+  <details><summary data-az="Yanacaq üçün ayrıca ödəyirəm?" data-en="Do I pay for fuel separately?">Нужно ли платить за топливо?</summary><p data-az="Xeyr, yanacaq tarifə daxildir." data-en="No, fuel is included in the rate.">Нет, топливо входит в тариф.</p></details>
+  <details><summary data-az="Qəza olarsa nə etməli?" data-en="What if there is an accident?">Что делать при ДТП?</summary><p data-az="Təhlükəsiz yerdə dayanın, zərərçəkən varsa 103-ə, sonra 102-yə zəng edin və dəstək xidmətinə bildirin." data-en="Stop, call 103 if anyone is hurt, then 102, and tell the service's support team.">Остановитесь, при пострадавших звоните 103, затем 102, и сообщите в поддержку сервиса.</p></details>
+</section>
+<footer data-tab="help" class="note" data-az="Külək — uydurma brenddir. Bu sayt nümayiş üçündür, real bron və ödəniş qəbul edilmir." data-en="Külək is a fictional brand. This is a demo site: no real bookings or payments are accepted.">Külək — вымышленный бренд. Сайт демонстрационный, настоящие брони и оплата не принимаются.</footer>
+<style>
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:22px;width:min(420px,calc(100% - 32px))}dialog::backdrop{background:#0008}
+dialog input:not([type=checkbox]){display:block;width:100%;margin-top:4px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.ghost{background:none;border:1px solid var(--line);border-radius:8px;padding:11px 16px;cursor:pointer}
+#done .plate{display:inline-block;margin-top:8px;font-size:24px;padding:4px 14px}
+</style>
+<dialog id="reg" aria-labelledby="regh"><form id="regf">
+  <h3 id="regh" data-az="Qeydiyyat" data-en="Sign up">Регистрация</h3>
+  <p class="note" data-az="Demo: heç nə göndərilmir, şəkil və tarixlər saxlanılmır. Həqiqi sənəd yükləməyin, yoxlamaq üçün istənilən şəkil yararlıdır." data-en="Demo: nothing is sent, and the photo and dates are not saved. Do not upload real documents; any picture will do for testing.">Демо: ничего не отправляется, фото и даты не сохраняются. Не загружайте настоящие документы, для проверки подойдёт любая картинка.</p>
+  <label><span data-az="Ad" data-en="Name">Имя</span><input id="uname" required maxlength="40" autocomplete="off"></label>
+  <label><span data-az="Telefon" data-en="Phone">Телефон</span><input id="uphone" type="tel" required maxlength="20" pattern="[0-9+ ()\-]{7,}" placeholder="+994 00 000 00 00" autocomplete="off"></label>
+  <label><span data-az="Doğum tarixi (18 yaşdan)" data-en="Date of birth (18 or older)">Дата рождения (с 18 лет)</span><input type="date" id="ubirth" required></label>
+  <label><span data-az="Sürücülük vəsiqəsinin şəkli (istəyə görə)" data-en="Photo of your driving licence (optional)">Фото водительского удостоверения (необязательно)</span><input type="file" id="ulic" accept="image/*"></label>
+  <label><span data-az="Vəsiqənin etibarlılıq müddəti" data-en="Licence valid until">Удостоверение действует до</span><input type="date" id="uexp" required></label>
+  <label><input type="checkbox" id="uok" required><span data-az="Bu, mənim etibarlı vəsiqəmdir" data-en="This is my own valid licence">Это моё действующее удостоверение</span></label>
+  <button class="btn" data-az="Qeydiyyatdan keç" data-en="Sign up">Зарегистрироваться</button>
+  <button class="ghost" type="button" id="regx" data-az="Bağla" data-en="Close">Закрыть</button>
+</form></dialog>
+</main>
+<nav id="tabs"><button type="button" data-go="map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/></svg><span data-az="Xəritə" data-en="Map">Карта</span></button><button type="button" data-go="cars"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17v-5l2-5h14l2 5v5zM3 12h18M6 17v3M18 17v3"/></svg><span data-az="Avtomobillər" data-en="Cars">Машины</span></button><button type="button" data-go="book"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5M8 15l3 3 5-5"/></svg><span data-az="Bron" data-en="Booking">Бронь</span></button><button type="button" data-go="help"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.500 2.300c-.700.300-1 .900-1 1.700M12 17v.5"/></svg><span data-az="Haqqında" data-en="About">О сервисе</span></button></nav>
+</div>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const R=[[0.25,12,65],[0.35,17,95],[0.50,24,135],[0.60,28,160]],D=[15,30,45,60,90,120,180,300,480,1440,2880,4320];
+const LI={ru:0,az:1,en:2},pick=a=>a[LI[lang]];
+// [ru, az, en, долгота, широта, машин]
+const Z=[["Ичеришехер","İçərişəhər","Old City",49.835,40.367,4],["28 Мая","28 May","28 May",49.849,40.380,7],["Баилово","Bayıl","Bayil",49.832,40.346,3],["Эльмляр","Elmlər","Elmlar",49.815,40.376,5],["Ясамал","Yasamal","Yasamal",49.795,40.388,4],["20 Января","20 Yanvar","20 January",49.808,40.405,4],["Гянджлик","Gənclik","Ganjlik",49.852,40.401,5],["Нариманов","Nərimanov","Narimanov",49.875,40.410,5],["Хатаи","Xətai","Khatai",49.877,40.385,4],["Бинагади","Binəqədi","Binagadi",49.826,40.455,3],["Кёроглу","Koroğlu","Koroglu",49.918,40.421,4],["Нефтчиляр","Neftçilər","Neftchilar",49.945,40.411,4],["Ахмедлы","Əhmədli","Ahmadli",49.955,40.387,4],["Сураханы","Suraxanı","Surakhani",50.008,40.420,3],["Аэропорт GYD","Hava limanı GYD","GYD Airport",50.050,40.462,3]];
+const C=[["Hyundai Accent","Hyundai Accent","Hyundai Accent"],["Hyundai Elantra","Hyundai Elantra","Hyundai Elantra"],["Hyundai Tucson","Hyundai Tucson","Hyundai Tucson"],["Hyundai Santa Fe","Hyundai Santa Fe","Hyundai Santa Fe"]],COL=["#12939f","#e8a200","#d4574e","#3567d6"];
+const xy=z=>[(z[3]-49.77)/.31*800,(40.48-z[4])/.17*560];
+const cars=[];Z.forEach((z,i)=>{const [x,y]=xy(z);for(let k=0;k<z[5];k++){const a=k*2.4+i,r=10+k*5;cars.push({z:i,c:cars.length%4,x:x+Math.cos(a)*r,y:y+Math.sin(a)*r*.7-4,n:'99-KL-'+(100+cars.length),f:45+(cars.length*37)%55})}});
+let lang='ru',zone=1,booked=false,filter=-1,view=1,sel=-1;
+$$('[data-az]').forEach(e=>e.dataset.ru=e.textContent);
+const p=n=>String(n).padStart(2,'0');
+const money=v=>v.toFixed(2).replace('.',lang==='en'?'.':',')+' ₼';
+const el=(t,a={},txt)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);if(txt)e.textContent=txt;return e};
+const htm=(t,txt,cls)=>{const e=document.createElement(t);if(txt)e.textContent=txt;if(cls)e.className=cls;return e};
+function calc(){
+  const [m,h,d]=R[$('#car').value],t=D[$('#dur').value];
+  $('#durT').textContent=t<60?t+' '+pick(['мин','dəq','min']):t<1440?money(t/60).replace(/[.,]00 ₼| ₼/,'').replace(/([.,]5)0$/,'$1')+' '+pick(['ч','saat','h']):t/1440+' '+pick(['сут','gün','days']);
+  const names=[['поминутный','dəqiqəlik','per-minute'],['почасовой','saatlıq','hourly'],['суточный','günlük','daily']];
+  const o=[t*m,Math.ceil(t/60)*h,Math.ceil(t/1440)*d].map((v,i)=>[v,names[i]]).sort((a,b)=>a[0]-b[0])[0];
+  $('#total').textContent=money(o[0]+($('#air').checked?8:0));
+  $('#tariff').textContent=pick(['Выгоднее всего: '+o[1][0]+' тариф','Ən sərfəli: '+o[1][1]+' tarif','Best value: '+o[1][2]+' rate']);
+}
+function chips(box,items,current,set){
+  $(box).replaceChildren(...items.map(([v,label,color])=>{const b=htm('button');b.type='button';if(color){const d=htm('span','','dot');d.style.background=color;b.append(d)}b.append(label);b.setAttribute('aria-pressed',v===current);b.onclick=()=>{set(v);drawMap()};return b}));
+}
+function drawMap(){
+  chips('#filters',[[-1,pick(['Все','Hamısı','All'])+' ('+cars.length+')'],...C.map((c,i)=>[i,pick(c),COL[i]])],filter,v=>{filter=v;sel=-1});
+  chips('#views',[[0,pick(['Весь город','Bütün şəhər','Whole city'])],[1,pick(['Центр','Mərkəz','Centre'])]],view,v=>view=v);
+  const map=$('#map');map.setAttribute('viewBox',view?'90 200 270 290':'0 0 800 560');map.style.setProperty('--fs',view?'10px':'20px');
+  map.setAttribute('aria-label',pick(['Карта Баку с машинами','Avtomobillərlə Bakı xəritəsi','Map of Baku with cars']));
+  map.replaceChildren(
+    el('path',{d:'M130 560L155 527L199 445C185 420 160 395 172 388C190 370 215 356 250 358L310 356C350 360 380 395 415 397C460 405 500 450 545 451C620 450 700 370 800 356V560Z',fill:'var(--sea)','fill-opacity':.28}),
+    ...['M170 385C240 330 300 290 390 250S620 130 760 40','M170 385C150 280 130 200 145 60','M140 200C260 170 400 200 520 240S700 270 800 250','M222 340C330 320 450 330 540 300'].map(d=>el('path',{d,fill:'none',stroke:'var(--line)','stroke-width':view?3:6})),
+    el('text',{x:view?300:420,y:view?420:515},pick(['Каспийское море','Xəzər dənizi','Caspian Sea'])));
+  const k=view?.55:1;
+  cars.forEach((c,i)=>{if(filter>=0&&c.c!==filter)return;const m=el('circle',{cx:c.x,cy:c.y,r:8*k,fill:COL[c.c],class:'m'+(i===sel?' on':''),tabindex:0,role:'button','aria-label':c.n+', '+pick(C[c.c])+', '+pick(Z[c.z])});const go=()=>{sel=i;drawMap();$('#map .on').focus()};m.onclick=go;m.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}};map.append(m)});
+  Z.forEach((z,i)=>{const [x,y]=xy(z);map.append(el('text',{x,y:y+(view?22:34)},pick(z)))});
+  const info=$('#info'),c=cars[sel];
+  if(!c){info.replaceChildren(htm('span',pick(['Нажмите на точку, чтобы увидеть машину.','Avtomobili görmək üçün nöqtəyə toxunun.','Tap a dot to see the car.'])));return}
+  const t=htm('div');t.append(htm('b',pick(C[c.c])+' · '+c.n),htm('div',pick(Z[c.z])+' · '+pick(['топливо','yanacaq','fuel'])+' '+c.f+'% · '+money(R[c.c][0])+' / '+pick(['мин','dəq','min'])));
+  const b=htm('button',pick(['Выбрать эту машину','Bu avtomobili seç','Choose this car']),'btn');b.type='button';
+  b.onclick=()=>{$('#car').value=c.c;zone=c.z;plate=c.n;booked=false;$('#zone').value=zone;calc();done();show('book')};
+  info.replaceChildren(t,b);
+}
+let user=null;
+try{user=JSON.parse(localStorage.getItem('kulek-user2'))}catch(e){}
+let plate='';
+function plates(){
+  const m=+$('#car').value,all=cars.filter(c=>c.c===m),near=all.filter(c=>c.z===zone),list=near.length?near:all;
+  if(!list.some(c=>c.n===plate))plate=list[0].n;
+  $('#plate').replaceChildren(...list.map(c=>new Option(c.n+' · '+pick(Z[c.z]),c.n)));$('#plate').value=plate;
+}
+function account(){$('#acc').textContent=user?user.name+' · '+pick(['Выйти','Çıxış','Log out']):pick(['Регистрация','Qeydiyyat','Sign up'])}
+function done(){
+  plates();account();
+  const w=$('#when').value,out=$('#done');
+  if(!user){out.textContent=pick(['Для бронирования нужна регистрация.','Bron üçün qeydiyyat lazımdır.','You need to sign up before booking.']);return}
+  if(!booked||!w){out.textContent='';return}
+  const car=cars.find(c=>c.n===plate);
+  out.replaceChildren(pick(['Пробная бронь: ','Sınaq bronu: ','Test booking: '])+pick(C[car.c])+', '+pick(Z[car.z])+', '+w.replace('T',' ')+', '+$('#total').textContent+pick(['. Это демо, заявка никуда не отправлена.','. Demo olduğu üçün heç nə göndərilmədi.','. This is a demo, nothing was sent.']),htm('br'),htm('span',car.n,'plate'));
+}
+let tab='map';
+function show(t){tab=t;$$('[data-tab]').forEach(e=>e.hidden=e.dataset.tab!==t);$$('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.go===t?'page':'false'));window.scrollTo({top:0,behavior:'instant'})}
+$$('[data-go]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();show(b.dataset.go)}));
+function render(){
+  document.documentElement.lang=lang;
+  document.title=pick(['Külək — каршеринг в Баку','Külək — Bakıda karşerinq','Külək — car sharing in Baku']);
+  $$('#langs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===lang));
+  $$('[data-az]').forEach(e=>e.textContent=e.dataset[lang]);
+  $('#zone').replaceChildren(...Z.map((z,i)=>new Option(pick(z),i)));$('#zone').value=zone;
+  calc();drawMap();done();show(tab);
+}
+$$('#langs button').forEach(b=>b.onclick=()=>{lang=b.dataset.l;render()});
+$$('[data-car]').forEach(b=>b.onclick=()=>{$('#car').value=b.dataset.car;calc();done();show('book')});
+['#car','#dur','#air','#when'].forEach(i=>$(i).addEventListener('input',()=>{calc();done()}));
+$('#zone').onchange=e=>{zone=+e.target.value;done()};
+$('#book').onsubmit=e=>{e.preventDefault();if(!user){$('#reg').showModal();return}booked=true;done()};
+$('#plate').onchange=e=>{plate=e.target.value;done()};
+$('#acc').onclick=()=>{if(!user){$('#reg').showModal();return}user=null;booked=false;try{localStorage.removeItem('kulek-user2')}catch(e){}done()};
+$('#regx').onclick=()=>$('#reg').close();
+const iso=d=>`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`,now=new Date();
+$('#ubirth').max=iso(new Date(now.getFullYear()-18,now.getMonth(),now.getDate()));
+$('#uexp').min=iso(now);
+$('#regf').onsubmit=e=>{e.preventDefault();const name=$('#uname').value.trim();if(!name)return;user={name};try{localStorage.setItem('kulek-user2',JSON.stringify(user))}catch(x){}$('#regf').reset();$('#reg').close();done()};
+const x=new Date(Date.now()+36e5);
+$('#when').value=`${x.getFullYear()}-${p(x.getMonth()+1)}-${p(x.getDate())}T${p(x.getHours())}:00`;
+const F=['car','dur','when'];
+window.claude?.hot?.snapshot(()=>({tab,lang,zone,booked,plate,filter,view,sel,air:$('#air').checked,f:F.map(i=>$('#'+i).value)}));
+function start(s){if(s&&s.f){lang=s.lang??(s.az?'az':'ru');zone=s.zone;booked=s.booked;plate=s.plate??'';filter=s.filter??-1;view=s.view??1;tab=s.tab??'map';sel=s.sel??-1;$('#air').checked=s.air;F.forEach((i,k)=>$('#'+i).value=s.f[k]);if(!$('#car').value){$('#car').value=0;booked=false}if(filter>3)filter=-1}render()}
+// real map
+if(window.L&&/^http/.test(location.protocol)){
+  const box=document.createElement('div');box.style.cssText='height:380px;border-radius:16px;position:relative;z-index:0';
+  $('#map').before(box);$('#map').style.display='none';
+  const lm=L.map(box).setView([40.39,49.85],12),layer=L.layerGroup().addTo(lm);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(lm);
+  let seen;
+  const baseDraw=drawMap,baseShow=show;
+  drawMap=function(){baseDraw();layer.clearLayers();
+    cars.forEach((c,i)=>{if(filter>=0&&c.c!==filter)return;L.circleMarker([40.48-c.y/560*.17,49.77+c.x/800*.31],{radius:i===sel?11:8,color:i===sel?'#0d2b33':'#fff',weight:2,fillColor:COL[c.c],fillOpacity:1}).on('click',()=>{sel=i;drawMap()}).addTo(layer)});
+    if(seen!==view){seen=view;lm.setView([40.39,view?49.85:49.91],view?13:11)}};
+  show=function(t){baseShow(t);if(t==='map')lm.invalidateSize()};
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+</script>
+</body>
+</html>
